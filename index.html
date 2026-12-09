@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Probability Onet</title>
+<meta name="claude:search" content="Game Onet klasik bertema Peluang untuk SMA kelas XII: cocokkan kartu hewan dengan jalur maksimal dua belokan, jawab soal pilihan ganda A–E, baca materi, dan ikuti evaluasi akhir. Tampilan retro hitam dengan kartu krem bergaris emas seperti Onet Connect PC jadul.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--cream:#f6ecb8;--gold:#d9a600;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--s:56px}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font:16px "Fixedsys","Terminal","Lucida Console","Courier New",monospace;min-height:100vh}
+.btn{background:var(--cream);color:#000;border:3px outset var(--gold);font:inherit;padding:6px 12px;cursor:pointer;text-align:left}
+.btn:active,.btn.sel{border-style:inset;background:#e3d38a}
+.btn:disabled{opacity:.4;cursor:default}
+.win{border:2px solid #aaa;background:#111;max-width:760px;margin:10px auto;box-shadow:4px 4px 0 #333}
+.win h2{margin:0;background:#000080;color:#fff;padding:4px 8px;font-size:16px;font-weight:normal;letter-spacing:1px}
+.body{padding:12px;line-height:1.4}
+.row{display:flex;flex-direction:column;gap:8px;margin:12px auto;max-width:460px}
+.hud{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:20px}
+.bar{flex:1;height:14px;border:2px inset #888;background:#222}.bar i{display:block;height:100%;background:#0c0}
+#board{display:grid;grid-template-columns:repeat(8,var(--s));margin:6px auto;width:max-content}
+#board>div{width:var(--s);height:var(--s)}
+.c{background:var(--cream);border:3px outset var(--gold);box-shadow:2px 2px 0 #4a3b00;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.58);cursor:pointer;line-height:1}
+.c.on{background:#8ee;border-style:inset}
+.c.hi{outline:3px solid #f0f}
+.r2{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;padding:6px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto;z-index:9}
+.ov .win{width:100%;margin:0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.opts .btn:nth-child(5){grid-column:1/-1;justify-self:center;min-width:50%}
+.f{background:#000;border:2px inset #888;padding:8px;margin:6px 0}
+textarea{width:100%;background:#000;color:#fff;border:2px inset #888;font:inherit;padding:6px}
+@media(max-width:480px){.opts{grid-template-columns:1fr}}
+</style></head><body><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),A=$("#app"),LT="ABCDE";
+let S={u:1,s:0,ev:null},G,T,P=0,EV;
+try{Object.assign(S,JSON.parse(localStorage.getItem("pon")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("pon",JSON.stringify(S))}catch(e){}};
+const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rm=()=>document.querySelectorAll(".ov").forEach(e=>e.remove());
+const EM=["🐼","🐸","🐵","🦊","🐯","🐰","🐶","🐱","🐷","🐮","🐔","🦁","🐨","🐙"];
+const LV=["PROBABILITY STARTER","INDEPENDENT MATCH","CONDITIONAL MATCH","UNION CHALLENGE","MULTIPLICATION QUEST","FINAL ONET BATTLE"];
+const Q=[
+[["Sebuah dadu dilempar satu kali. Peluang muncul angka genap adalah ...",["1/6","1/3","1/2","2/3","5/6"],2,"Genap = {2,4,6}, n(A)=3 dan n(S)=6, sehingga P = 3/6 = 1/2."],
+["Kantong berisi 3 bola merah dan 5 bola biru. Satu bola diambil acak. Peluang terambil bola merah adalah ...",["3/8","5/8","3/5","1/3","1/8"],0,"n(merah)=3, n(S)=3+5=8, sehingga P = 3/8."]],
+[["Sebuah koin dan sebuah dadu dilempar bersama. Peluang muncul angka dan bilangan prima adalah ...",["1/12","1/6","1/4","1/3","1/2"],2,"Kejadian saling bebas: P(angka)=1/2, P(prima)=3/6=1/2. Hasil kali = 1/4."],
+["A dan B saling bebas dengan P(A)=0,6 dan P(B)=0,5. Nilai P(A∩B) adalah ...",["0,11","0,3","0,5","0,6","1,1"],1,"P(A∩B) = P(A)×P(B) = 0,6×0,5 = 0,3."]],
+[["Diketahui P(A)=0,5 dan P(A∩B)=0,2. Nilai P(B|A) adalah ...",["0,1","0,25","0,3","0,4","0,7"],3,"P(B|A) = P(A∩B)/P(A) = 0,2/0,5 = 0,4."],
+["Kotak berisi 4 bola merah dan 6 putih. Dua bola diambil berurutan tanpa pengembalian. Peluang keduanya merah adalah ...",["2/15","1/5","4/25","2/5","1/3"],0,"Peluang pertama 4/10, kedua (bersyarat) 3/9. Hasil kali = 12/90 = 2/15."]],
+[["Jika P(A)=0,4, P(B)=0,5 dan P(A∩B)=0,2, maka P(A∪B) adalah ...",["0,2","0,5","0,7","0,9","1,1"],2,"P(A∪B) = 0,4+0,5−0,2 = 0,7."],
+["Satu kartu diambil dari 52 kartu bridge. Peluang terambil As atau hati adalah ...",["4/13","17/52","2/13","1/2","5/13"],0,"4/52 + 13/52 − 1/52 (As hati dihitung dua kali) = 16/52 = 4/13."]],
+[["Dua kartu diambil dari 52 kartu tanpa pengembalian. Peluang keduanya As adalah ...",["1/169","1/221","1/663","4/221","1/26"],1,"4/52 × 3/51 = 12/2652 = 1/221."],
+["Peluang seorang pemanah mengenai sasaran adalah 0,7. Peluang tiga kali tembakan semuanya mengenai sasaran adalah ...",["0,21","0,343","0,49","0,7","2,1"],1,"Kejadian saling bebas: 0,7×0,7×0,7 = 0,343."]],
+[["Sebuah dadu dilempar sekali. Peluang muncul angka 2 atau angka 5 adalah ...",["1/6","1/3","1/2","2/3","5/6"],1,"Saling lepas, sehingga 1/6 + 1/6 = 2/6 = 1/3."],
+["Sebuah dadu dilempar sekali. Peluang muncul bilangan ganjil atau prima adalah ...",["1/2","2/3","5/6","1/3","1"],1,"Ganjil={1,3,5}, prima={2,3,5}, irisan={3,5}. P = 3/6+3/6−2/6 = 4/6 = 2/3."]]];
+const E=[
+["Sebuah dadu dilempar sekali. Peluang muncul angka lebih dari 4 adalah ...",["1/6","1/2","1/3","2/5","5/6"],2,"Angka {5,6}, jadi P = 2/6 = 1/3."],
+["Dua kejadian A dan B dikatakan saling lepas jika ...",["P(A∩B)=P(A)·P(B)","P(A∩B)=0","P(A)=P(B)","P(A∪B)=1","P(A|B)=P(A)"],1,"Saling lepas berarti A∩B = ∅, sehingga P(A∩B) = 0."],
+["Sebuah koin dilempar dua kali. Peluang muncul dua angka adalah ...",["1/8","1/6","1/3","1/4","1/2"],3,"Saling bebas: 1/2 × 1/2 = 1/4."],
+["A dan B saling lepas, P(A)=0,3 dan P(B)=0,4. Nilai P(A∪B) adalah ...",["0,12","0,7","0,1","0,43","0,58"],1,"Saling lepas: 0,3+0,4 = 0,7."],
+["Diketahui P(A∩B)=0,12 dan P(B)=0,3. Nilai P(A|B) adalah ...",["0,036","0,18","0,3","0,4","0,42"],3,"P(A|B) = 0,12/0,3 = 0,4."],
+["Kantong berisi 3 bola merah dan 2 putih. Dua bola diambil berurutan tanpa pengembalian. Peluang keduanya merah adalah ...",["2/5","3/10","9/25","1/10","3/5"],1,"3/5 × 2/4 = 6/20 = 3/10."],
+["Sebuah dadu dilempar sekali. Peluang muncul angka genap atau lebih dari 3 adalah ...",["2/3","1/2","5/6","1/3","1"],0,"Genap={2,4,6}, >3={4,5,6}, irisan={4,6}. P = 3/6+3/6−2/6 = 4/6 = 2/3."]];
+const ES=[["Jelaskan perbedaan kejadian saling lepas dan saling bebas, beserta satu contoh masing-masing.","Saling lepas: A∩B=∅ sehingga P(A∪B)=P(A)+P(B), contoh dadu muncul 2 atau 5. Saling bebas: P(A∩B)=P(A)×P(B), contoh hasil dua lemparan koin yang berbeda."],
+["Dua dadu dilempar bersamaan. Hitung peluang jumlah mata dadu 8.","n(S)=36. Jumlah 8: (2,6),(3,5),(4,4),(5,3),(6,2) = 5 hasil. P = 5/36."],
+["Kantong berisi 5 bola merah dan 3 putih. Dua bola diambil berurutan tanpa pengembalian. Hitung peluang terambil satu merah dan satu putih.","Merah lalu putih: 5/8×3/7=15/56. Putih lalu merah: 3/8×5/7=15/56. Total = 30/56 = 15/28."]];
+const M=[["1. Pengertian Peluang","Peluang adalah ukuran kemungkinan terjadinya suatu kejadian. Ruang sampel S memuat semua hasil yang mungkin, dan kejadian A adalah himpunan bagian dari S.","P(A) = n(A) / n(S)","n(A) = banyak hasil yang diinginkan; n(S) = banyak semua hasil; 0 ≤ P(A) ≤ 1.","Dadu dilempar sekali, P(prima)? Prima = {2,3,5}, n(A)=3, n(S)=6, jadi P = 3/6 = 1/2."],
+["2. Kejadian Saling Bebas","Dua kejadian saling bebas jika terjadinya yang satu tidak memengaruhi peluang yang lain.","P(A∩B) = P(A) × P(B)","A∩B = A dan B terjadi bersama.","Koin dan dadu: P(angka dan 6) = 1/2 × 1/6 = 1/12."],
+["3. Kejadian Bersyarat","Peluang B terjadi setelah diketahui A sudah terjadi.","P(B|A) = P(A∩B) / P(A), dengan P(A) > 0","P(B|A) = peluang B dengan syarat A.","P(A)=0,5 dan P(A∩B)=0,2, maka P(B|A) = 0,2/0,5 = 0,4."],
+["4. Aturan Penjumlahan","Menghitung peluang A atau B terjadi.","P(A∪B) = P(A) + P(B) − P(A∩B)","A∪B = A atau B (gabungan); A∩B dikurangi agar tidak terhitung dua kali.","As atau hati dari 52 kartu: 4/52 + 13/52 − 1/52 = 16/52 = 4/13."],
+["5. Aturan Perkalian","Menghitung peluang A dan B terjadi berurutan.","P(A∩B) = P(A) × P(B|A)  (bebas: P(A) × P(B))","P(B|A) = peluang B setelah A terjadi.","3 merah dan 2 putih, ambil 2 tanpa pengembalian, keduanya merah: 3/5 × 2/4 = 3/10."],
+["6. Kejadian Saling Lepas","Dua kejadian tidak mungkin terjadi bersamaan.","A∩B = ∅, sehingga P(A∪B) = P(A) + P(B)","∅ = himpunan kosong.","Dadu muncul 2 atau 5: 1/6 + 1/6 = 1/3."],
+["7. Kejadian Tidak Saling Lepas","Dua kejadian dapat terjadi bersamaan (ada irisan).","P(A∪B) = P(A) + P(B) − P(A∩B)","A∩B ≠ ∅.","Ganjil atau prima pada dadu: 3/6 + 3/6 − 2/6 = 4/6 = 2/3."]];
+
+function menu(){clearInterval(T);rm();P=0;
+A.innerHTML=`<div class=win><h2>PROBABILITY ONET</h2><div class=body style="text-align:center"><p style="font-size:22px;margin:6px">Connect the Tiles,<br>Unlock the Probability!</p><div>★ Skor: ${S.s} &nbsp; Nilai evaluasi: ${S.ev==null?"-":S.ev}</div><div class=row>${LV.map((n,i)=>`<button class=btn ${i<S.u?"":"disabled"} onclick="start(${i+1})">LEVEL ${i+1} – ${n}${i<S.u?"":" (terkunci)"}</button>`).join("")}<button class=btn onclick="mat(0)">MATERI PELUANG</button><button class=btn onclick="evalStart()">EVALUASI AKHIR</button><button class=btn onclick="if(confirm('Hapus progres?')){S={u:1,s:0,ev:null};save();menu()}">RESET PROGRES</button></div></div></div>`}
+
+function mat(i){const m=M[i];rm();
+A.innerHTML=`<div class=win><h2>MATERI PELUANG</h2><div class=body><div class=r2>${M.map((x,j)=>`<button class="btn${j==i?" sel":""}" onclick="mat(${j})">${j+1}</button>`).join("")}<button class=btn onclick="menu()">MENU</button></div><h3>${m[0]}</h3><p>${m[1]}</p><div class=f>Rumus:<br><b>${m[2]}</b></div><p>Keterangan: ${m[3]}</p><div class=f>Contoh dan pembahasan:<br>${m[4]}</div></div></div>`}
+
+function modal(t,h,b){rm();const o=document.createElement("div");o.className="ov";
+o.innerHTML=`<div class=win><h2>${t}</h2><div class=body style="text-align:center"><p>${h}</p><div class=r2>${b.map(x=>`<button class=btn onclick="rm();${x[1]}">${x[0]}</button>`).join("")}<button class=btn onclick="menu()">MENU</button></div></div></div>`;document.body.append(o)}
+
+function ask(q,cb,title="PROBABILITY QUESTION"){P=1;let ch=-1,done=0;const o=document.createElement("div");o.className="ov";
+o.innerHTML=`<div class=win><h2>${title}</h2><div class=body><p>${q[0]}</p><div class=opts>${q[1].map((x,i)=>`<button class=btn>${LT[i]}. ${x}</button>`).join("")}</div><div id=fb></div><div style="text-align:center;margin-top:8px"><button class=btn id=sb>SUBMIT</button></div></div></div>`;
+document.body.append(o);const bs=o.querySelectorAll(".opts .btn"),fb=o.querySelector("#fb"),sb=o.querySelector("#sb");
+bs.forEach((b,i)=>b.onclick=()=>{if(done)return;bs.forEach(x=>x.classList.remove("sel"));b.classList.add("sel");ch=i});
+sb.onclick=()=>{if(done){o.remove();P=0;cb(ch==q[2]);return}
+if(ch<0){fb.textContent="Pilih salah satu jawaban dulu.";return}
+done=1;const r=ch==q[2];fb.className="f";fb.innerHTML=`<b style="color:${r?"#4f4":"#f66"}">${r?"BENAR! +50 poin":"SALAH. Jawaban benar: "+LT[q[2]]}</b><br>Pembahasan: ${q[3]}`;
+bs[q[2]].style.background="#8f8";if(!r)bs[ch].style.background="#f88";sb.textContent="LANJUT"}}
+
+const fit=()=>document.documentElement.style.setProperty("--s",Math.max(30,Math.min(72,(innerWidth-20)/8,(innerHeight-170)/6))+"px");
+addEventListener("resize",fit);
+
+function start(lv){rm();clearInterval(T);P=0;fit();const R=6,C=8,k=6+lv,a=[];
+for(let i=0;i<24;i++)a.push(i%k+1,i%k+1);sh(a);
+const g=Array.from({length:R+2},(_,r)=>Array.from({length:C+2},(_,c)=>r>=1&&r<=R&&c>=1&&c<=C?a[(r-1)*C+c-1]:0));
+G={lv,R,C,g,p:0,n:24,sel:null,h:null,t:300-lv*20,m:300-lv*20};
+A.innerHTML=`<div class=hud><span>★ <b id=sc></b></span><div class=bar><i id=bi></i></div><span id=tm></span></div><div id=board></div><div class=r2><button class=btn onclick="hint()">BANTUAN (−10)</button><button class=btn onclick="shuf()">ACAK</button><button class=btn onclick="menu()">MENU</button><span>LEVEL ${lv}</span></div>`;
+draw();T=setInterval(()=>{if(P)return;G.t--;upd();if(G.t<=0){clearInterval(T);modal("WAKTU HABIS","Waktu habis sebelum semua kartu cocok.",[["ULANGI","start(G.lv)"]])}},1000)}
+
+function upd(){const s=$("#sc");if(!s)return;s.textContent=S.s;$("#tm").textContent=Math.max(0,G.t);$("#bi").style.width=Math.max(0,G.t)/G.m*100+"%"}
+function draw(){let h="";for(let r=1;r<=G.R;r++)for(let c=1;c<=G.C;c++){const v=G.g[r][c],on=G.sel&&G.sel[0]==r&&G.sel[1]==c,hi=G.h&&G.h.some(p=>p[0]==r&&p[1]==c);
+h+=v?`<div class="c${on?" on":""}${hi?" hi":""}" onclick="pick(${r},${c})">${EM[v-1]}</div>`:"<div></div>"}
+$("#board").innerHTML=h;upd()}
+
+function can(a,b){const g=G.g,H=G.R+2,W=G.C+2,D=[[1,0],[-1,0],[0,1],[0,-1]],seen={},q=[[a[0],a[1],-1,0]];
+while(q.length){const[r,c,d,t]=q.shift();
+for(let i=0;i<4;i++){const nt=t+(d>=0&&i!=d?1:0);if(nt>2)continue;
+const nr=r+D[i][0],nc=c+D[i][1];if(nr<0||nc<0||nr>=H||nc>=W)continue;
+if(nr==b[0]&&nc==b[1])return 1;if(g[nr][nc])continue;
+const k=(nr*W+nc)*4+i;if(seen[k]<=nt)continue;seen[k]=nt;q.push([nr,nc,i,nt])}}return 0}
+
+function pick(r,c){if(P||!G.g[r][c])return;G.h=null;const s=G.sel;
+if(!s){G.sel=[r,c];return draw()}
+if(s[0]==r&&s[1]==c){G.sel=null;return draw()}
+G.sel=null;
+if(G.g[s[0]][s[1]]==G.g[r][c]&&can(s,[r,c])){G.g[s[0]][s[1]]=G.g[r][c]=0;G.p++;S.s+=10;save();draw();
+if(G.p==G.n)win();else if(G.p==6||G.p==14)ask(Q[G.lv-1][G.p==6?0:1],ok=>{if(ok)S.s+=50;save();upd()})}
+else draw()}
+
+function cells(){const l=[];for(let r=1;r<=G.R;r++)for(let c=1;c<=G.C;c++)if(G.g[r][c])l.push([r,c]);return l}
+function hint(){if(P||S.s<10)return;const l=cells();
+for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)if(G.g[l[i][0]][l[i][1]]==G.g[l[j][0]][l[j][1]]&&can(l[i],l[j])){S.s-=10;G.h=[l[i],l[j]];G.sel=null;return draw()}
+shuf()}
+function shuf(){if(P)return;const l=cells(),v=sh(l.map(p=>G.g[p[0]][p[1]]));l.forEach((p,i)=>G.g[p[0]][p[1]]=v[i]);G.sel=G.h=null;draw()}
+function win(){clearInterval(T);const b=G.t*2;S.s+=b;S.u=Math.max(S.u,Math.min(6,G.lv+1));save();
+modal(`LEVEL ${G.lv} SELESAI`,`Semua kartu cocok!<br>Bonus waktu: +${b}<br>Skor total: ${S.s}`,G.lv<6?[["LEVEL BERIKUTNYA",`start(${G.lv+1})`]]:[["EVALUASI AKHIR","evalStart()"]])}
+
+function evalStart(){rm();clearInterval(T);let i=0,cr=0,w=[];
+const nx=()=>{if(i==7){EV={cr,w};return essay()}const n=i;ask(E[n],r=>{if(r)cr++;else w.push(n);i++;nx()},`EVALUASI ${n+1}/7`)};nx()}
+function essay(){A.innerHTML=`<div class=win><h2>EVALUASI – ESAI</h2><div class=body>${ES.map((e,i)=>`<p>${i+1}. ${e[0]}</p><textarea rows=3></textarea>`).join("")}<div class=r2><button class=btn onclick="result()">KIRIM JAWABAN</button></div></div></div>`}
+function result(){const n=Math.round(EV.cr/7*100);S.ev=n;save();
+A.innerHTML=`<div class=win><h2>HASIL EVALUASI</h2><div class=body><div class=f style="font-size:20px">Nilai pilihan ganda: <b>${n}</b><br>Benar: ${EV.cr} &nbsp; Salah: ${7-EV.cr}</div>${EV.w.length?"<p>Pembahasan soal yang salah:</p>"+EV.w.map(i=>`<div class=f>No. ${i+1}: ${E[i][0]}<br>Jawaban benar ${LT[E[i][2]]}. ${E[i][3]}</div>`).join(""):"<p>Semua pilihan ganda benar!</p>"}<p>Kunci esai (cocokkan dengan jawabanmu):</p>${ES.map((e,i)=>`<div class=f>${i+1}. ${e[1]}</div>`).join("")}<div class=r2><button class=btn onclick="menu()">MENU</button></div></div></div>`}
+menu();
+</script></body></html>
